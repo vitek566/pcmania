@@ -1,558 +1,1448 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="cs">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Custom PC Builder</title>
-    
-    <!-- Tailwind & Fonty -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
-    
-    <!-- Firebase Compat Knihovny -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101512" />
+  <title>Moto Business – správa kapitálu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-    <style>
-        /* --- TÉMATA --- */
-        :root {
-            --font-main: 'Inter', sans-serif;
-            --bg-main: #f8fafc;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --accent: #0f172a; 
-            --accent-hover: #334155;
-            --card-bg: #ffffff;
-            --border-radius: 12px;
-            --border-color: #e2e8f0;
-        }
+  <!-- Firebase Compat knihovny (stejný přístup jako u PC Builderu) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
 
-        body.theme-rog {
-            --font-main: 'Rajdhani', sans-serif;
-            --bg-main: #09090b;
-            --text-main: #f4f4f5;
-            --text-muted: #a1a1aa;
-            --accent: #ef4444; /* ROG Červená */
-            --accent-hover: #dc2626;
-            --card-bg: #18181b;
-            --border-radius: 0px;
-            --border-color: #27272a;
-        }
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101512;
+      --panel: #19221d;
+      --panel2: #202c25;
+      --line: #2c3b31;
+      --text: #eef5ef;
+      --muted: #9eafa3;
+      --green: #b7f36b;
+      --green2: #83c943;
+      --red: #ff7777;
+      --amber: #f2c879;
+    }
 
-        body {
-            font-family: var(--font-main);
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            transition: background-color 0.4s ease, color 0.4s ease;
-            min-height: 100vh;
-        }
+    * { box-sizing: border-box; }
 
-        .custom-card {
-            background-color: var(--card-bg);
-            border-radius: var(--border-radius);
-            border: 1px solid var(--border-color);
-            transition: all 0.3s ease;
-        }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 80% -20%, #263b2b 0, transparent 35%), var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+    }
 
-        body.theme-rog .custom-card {
-            border: 1px solid #3f3f46;
-            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.05);
-        }
-        body.theme-rog .custom-card:hover {
-            border-color: var(--accent);
-            box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
-        }
+    button, input, select, textarea { font: inherit; }
 
-        .custom-btn {
-            background-color: var(--accent);
-            color: white;
-            border-radius: var(--border-radius);
-            transition: all 0.2s ease;
-        }
-        .custom-btn:hover {
-            background-color: var(--accent-hover);
-        }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 700;
+    }
 
-        body.theme-rog .custom-btn {
-            text-transform: uppercase;
-            font-weight: bold;
-            letter-spacing: 1px;
-            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-        }
+    button:disabled { opacity: .5; cursor: not-allowed; }
 
-        .custom-input {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-        }
-        body.theme-rog .custom-input {
-            border-color: #3f3f46;
-        }
-        body.theme-rog .custom-input:focus {
-            border-color: var(--accent);
-            outline: none;
-        }
+    .primary { background: var(--green); color: #15200f; }
+    .secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+    .danger { background: #492727; color: #ffdada; }
+    .small { font-size: 12px; }
+    .muted { color: var(--muted); }
 
-        .hidden-section { display: none; }
-    </style>
+    .login-shell {
+      min-height: 100vh;
+      display: grid;
+      place-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .brand-mark {
+      margin: auto;
+      background: var(--green);
+      color: #15200f;
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font: 700 23px 'Space Grotesk';
+    }
+
+    .brand-mark span { color: #4a7228; }
+
+    .login-shell h1, .topbar h1 {
+      font: 700 28px 'Space Grotesk';
+      margin: 15px 0 5px;
+    }
+
+    .login-panel {
+      width: min(440px, 92vw);
+      text-align: left;
+      margin-top: 24px;
+    }
+
+    .panel, .stat {
+      background: linear-gradient(145deg, #1c2821, #17201b);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 35px #0002;
+    }
+
+    .panel h2 {
+      margin: 0 0 17px;
+      font: 600 17px 'Space Grotesk';
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #101813;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 11px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--green2); }
+
+    .button-row {
+      display: flex;
+      gap: 9px;
+      margin-top: 17px;
+    }
+
+    .button-row > * { flex: 1; }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: auto;
+      padding: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brandline {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brandline .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .topbar h1 { font-size: 21px; margin: 0; }
+    .topbar p { margin: 3px 0 0; font-size: 12px; }
+
+    .user-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 7px;
+      overflow: auto;
+      margin: 0 0 20px;
+      padding-bottom: 5px;
+    }
+
+    .tab {
+      white-space: nowrap;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .tab.active {
+      background: var(--green);
+      color: #15200f;
+      border-color: var(--green);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+    }
+
+    .stat { padding: 17px; }
+    .stat .label { font-size: 12px; color: var(--muted); }
+    .stat .value { font: 700 25px 'Space Grotesk'; margin-top: 8px; }
+
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 { margin: 0; font: 600 17px 'Space Grotesk'; }
+
+    .table-wrap { overflow: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 9px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+
+    td strong { font-weight: 600; }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid var(--line);
+      background: var(--panel2);
+      border-radius: 99px;
+      padding: 4px 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .empty {
+      padding: 25px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 12px;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+
+    .inline-form label { flex: 1; min-width: 130px; }
+
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+    }
+
+    .member-main { display: flex; align-items: center; gap: 10px; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: #30452f;
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .notice {
+      border: 1px solid #62522e;
+      background: #2c281d;
+      color: #e8d4a3;
+      padding: 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 12px 0;
+    }
+
+    .success-msg { color: var(--green); font-size: 12px; margin-top: 10px; }
+    .error-msg { color: var(--red); font-size: 12px; margin-top: 10px; }
+
+    .subhead { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: #000a;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 10;
+    }
+
+    .modal {
+      width: min(600px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-top h2 { font: 600 18px 'Space Grotesk'; margin: 0; }
+
+    .footnote {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell { padding: 13px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .topbar h1 { font-size: 18px; }
+      .user-actions { flex-direction: column; align-items: stretch; width: 100%; }
+      .grid { gap: 8px; }
+      .stat { padding: 13px; }
+      .stat .value { font-size: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: auto; }
+      .button-row { flex-direction: column; }
+    }
+  </style>
 </head>
-<body class="antialiased">
+<body>
+  <div id="app"></div>
 
-    <!-- Navigace -->
-    <nav class="border-b custom-card rounded-none sticky top-0 z-50 shadow-sm" style="border-radius: 0;">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center">
-                <div class="flex-shrink-0 flex items-center font-bold text-xl tracking-wider">
-                    <span class="mr-2">⚡</span> PC BUILDER
-                </div>
-                <div class="flex space-x-2 sm:space-x-4">
-                    <button onclick="switchTab('showcase')" class="px-3 py-2 text-sm font-medium hover:text-[var(--accent)] transition-colors">Ukázka</button>
-                    <button onclick="switchTab('configurator')" class="px-3 py-2 text-sm font-medium hover:text-[var(--accent)] transition-colors text-[var(--accent)]">Herní Konfigurátor</button>
-                    <button onclick="switchTab('admin')" class="px-3 py-2 text-sm font-medium opacity-50 hover:opacity-100 transition-opacity">Admin</button>
-                </div>
+  <script>
+    /**
+     * =========================================================================
+     * 1. FIREBASE KONFIGURACE
+     * Doplňte údaje vašeho Firebase projektu (pokud nepoužíváte tento).
+     * =========================================================================
+     */
+    const firebaseConfig = {
+      apiKey: "AIzaSyCMEXjRXOwRHFIse4FyZZNXrlqRlgVqORs",
+      authDomain: "pc-builder-30614.firebaseapp.com",
+      projectId: "pc-builder-30614",
+      storageBucket: "pc-builder-30614.firebasestorage.app",
+      messagingSenderId: "661557575634",
+      appId: "1:661557575634:web:10c19ad05349910767d20b",
+      measurementId: "G-RFNCJXMT0Y"
+    };
+
+    const firebaseConfigured = Boolean(
+      firebaseConfig.apiKey &&
+      firebaseConfig.projectId &&
+      !String(firebaseConfig.apiKey).includes("DOPLNTE") &&
+      !String(firebaseConfig.projectId).includes("DOPLNTE")
+    );
+
+    firebase.initializeApp(firebaseConfig);
+    const dbFirestore = firebase.firestore();
+
+    // Identifikátor společného prostoru v kolekci "moto_workspaces"
+    const WORKSPACE_ID = "moto-business-main";
+    const SESSION_STORAGE_KEY = "moto_business_fb_session_v1";
+
+    const STATUS_LABELS = {
+      planned: "Plánovaná",
+      purchased: "Koupená",
+      in_preparation: "V přípravě",
+      for_sale: "Na prodej",
+      sold: "Prodáno"
+    };
+
+    const CATEGORY_LABELS = {
+      capital_contribution: "Vklad kapitálu",
+      capital_withdrawal: "Výběr kapitálu",
+      motorcycle_purchase: "Nákup motorky",
+      sale: "Prodej motorky",
+      repair: "Oprava / díly",
+      transport: "Doprava",
+      market_fee: "Poplatek burza",
+      reserve_deposit: "Vklad na rezervu",
+      reserve_withdrawal: "Výběr z rezervy",
+      reserve_interest: "Úrok",
+      other_income: "Jiný příjem",
+      other_expense: "Jiný výdaj"
+    };
+
+    let user = null;
+    let members = [];
+    let bikes = [];
+    let shares = [];
+    let work = [];
+    let tx = [];
+    let tab = "overview";
+
+    const $ = (id) => document.getElementById(id);
+    const money = (n) => new Intl.NumberFormat("cs-CZ", {
+      style: "currency",
+      currency: "CZK",
+      maximumFractionDigits: 0
+    }).format(Number(n || 0));
+
+    function esc(s = "") {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function msg(text, error = false) {
+      const el = $("globalMessage");
+      if (el) {
+        el.textContent = text;
+        el.className = error ? "error-msg" : "success-msg";
+      }
+    }
+
+    function fmtDate(s) {
+      return s ? new Date(s).toLocaleDateString("cs-CZ") : "—";
+    }
+
+    function uid(prefix = "id") {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    /**
+     * =========================================================================
+     * 2. FIRESTORE DATOVÁ VRSTVA
+     * Všechna data se ukládají v kolekci:
+     * moto_workspaces/{WORKSPACE_ID} -> pole members, motorcycles,
+     * ownership_shares, work_logs, transactions
+     * =========================================================================
+     */
+    function workspaceDocRef() {
+      return dbFirestore.collection("moto_workspaces").doc(WORKSPACE_ID);
+    }
+
+    function defaultWorkspaceData() {
+      const now = new Date().toISOString();
+      return {
+        members: [
+          { id: "m-1", user_id: "u-1", display_name: "Člen 1", role: "owner", email: "", created_at: now },
+          { id: "m-2", user_id: "u-2", display_name: "Člen 2", role: "member", email: "", created_at: now },
+          { id: "m-3", user_id: "u-3", display_name: "Člen 3", role: "member", email: "", created_at: now }
+        ],
+        motorcycles: [],
+        ownership_shares: [],
+        work_logs: [],
+        transactions: [],
+        updated_at: now
+      };
+    }
+
+    async function ensureWorkspaceDoc() {
+      const ref = workspaceDocRef();
+      const snap = await ref.get();
+      if (!snap.exists) {
+        const initial = defaultWorkspaceData();
+        await ref.set(initial);
+        return initial;
+      }
+      const d = snap.data() || {};
+      return {
+        members: Array.isArray(d.members) ? d.members : [],
+        motorcycles: Array.isArray(d.motorcycles) ? d.motorcycles : [],
+        ownership_shares: Array.isArray(d.ownership_shares) ? d.ownership_shares : [],
+        work_logs: Array.isArray(d.work_logs) ? d.work_logs : [],
+        transactions: Array.isArray(d.transactions) ? d.transactions : []
+      };
+    }
+
+    async function refreshFromFirebase() {
+      const data = await ensureWorkspaceDoc();
+      const byNewest = (a, b) => (b.created_at || "").localeCompare(a.created_at || "");
+      members = [...data.members];
+      bikes = [...data.motorcycles].sort(byNewest);
+      shares = [...data.ownership_shares];
+      work = [...data.work_logs].sort(byNewest);
+      tx = [...data.transactions].sort(byNewest);
+    }
+
+    async function writeWorkspaceArray(fieldName, updaterFn) {
+      const current = await ensureWorkspaceDoc();
+      const arr = Array.isArray(current[fieldName]) ? [...current[fieldName]] : [];
+      const nextArr = updaterFn(arr);
+      await workspaceDocRef().set({
+        [fieldName]: nextArr,
+        updated_at: new Date().toISOString()
+      }, { merge: true });
+      await refreshFromFirebase();
+    }
+
+    /**
+     * =========================================================================
+     * 3. VSTUP A INICIALIZACE
+     * =========================================================================
+     */
+    function showLogin(prefillEmail = "") {
+      const savedEmail = prefillEmail || localStorage.getItem(SESSION_STORAGE_KEY) || "";
+      $("app").innerHTML = `
+        <main class="login-shell">
+          <div class="brand-mark">M<span>B</span></div>
+          <h1>Moto Business</h1>
+          <p class="muted">Společná správa kapitálu, motorek a práce · Firebase Firestore</p>
+          <section class="panel login-panel">
+            <h2>Vstup do workspace</h2>
+            <label>E-mail člena
+              <input id="email" type="email" value="${esc(savedEmail)}" placeholder="vas@email.cz" autocomplete="email">
+            </label>
+            <label>Jméno (volitelné při prvním zápisu)
+              <input id="displayName" type="text" placeholder="Např. Jakub">
+            </label>
+            <div class="button-row">
+              <button id="enterBtn" class="primary">Vstoupit do cloudu</button>
             </div>
+            <div class="notice">
+              <strong>SOUKROMÉ:</strong> Odkaz na aplikaci neposílejte nikomu mimo vaši trojici. Data jsou ukládána ve Firebase Firestore.
+            </div>
+            <p id="authMessage" class="muted small">${
+              firebaseConfigured
+                ? "Připraveno k načtení dat z Firebase Firestore."
+                : "Doplňte prosím platný firebaseConfig v kódu."
+            }</p>
+          </section>
+        </main>
+      `;
+
+      $("enterBtn").onclick = handleEnterWorkspace;
+    }
+
+    async function handleEnterWorkspace() {
+      if (!firebaseConfigured) {
+        $("authMessage").textContent = "Chybí platná konfigurace Firebase.";
+        return;
+      }
+
+      const email = ($("email").value || "").trim().toLowerCase();
+      const customName = ($("displayName").value || "").trim();
+
+      if (!email || !email.includes("@")) {
+        $("authMessage").textContent = "Zadejte platný e-mail.";
+        return;
+      }
+
+      $("enterBtn").disabled = true;
+      $("authMessage").textContent = "Připojuji k Firebase Firestore…";
+
+      try {
+        await refreshFromFirebase();
+
+        let found = members.find((m) => (m.email || "").toLowerCase() === email);
+        if (!found) {
+          const fallbackName = customName || email.split("@")[0];
+          const formattedName = fallbackName.charAt(0).toUpperCase() + fallbackName.slice(1);
+          const newMember = {
+            id: uid("m"),
+            user_id: uid("u"),
+            display_name: formattedName,
+            role: members.length === 0 ? "owner" : "member",
+            email,
+            created_at: new Date().toISOString()
+          };
+          await writeWorkspaceArray("members", (arr) => [...arr, newMember]);
+          found = newMember;
+        } else if (customName && found.display_name !== customName) {
+          await writeWorkspaceArray("members", (arr) =>
+            arr.map((m) => (m.user_id === found.user_id ? { ...m, display_name: customName } : m))
+          );
+          found = members.find((m) => m.user_id === found.user_id) || found;
+        }
+
+        localStorage.setItem(SESSION_STORAGE_KEY, email);
+        user = { id: found.user_id, email };
+        render();
+      } catch (err) {
+        console.error("Chyba Firebase:", err);
+        $("authMessage").textContent = "Chyba připojení k Firebase: " + (err.message || err);
+        $("enterBtn").disabled = false;
+      }
+    }
+
+    async function boot() {
+      if (!firebaseConfigured) {
+        showLogin();
+        return;
+      }
+
+      const savedEmail = (localStorage.getItem(SESSION_STORAGE_KEY) || "").trim().toLowerCase();
+      if (!savedEmail) {
+        showLogin();
+        return;
+      }
+
+      try {
+        await refreshFromFirebase();
+        const found = members.find((m) => (m.email || "").toLowerCase() === savedEmail) || members[0];
+        if (!found) {
+          showLogin(savedEmail);
+          return;
+        }
+        user = { id: found.user_id, email: savedEmail };
+        render();
+      } catch (err) {
+        console.error("Chyba při startu:", err);
+        showLogin(savedEmail);
+        const el = $("authMessage");
+        if (el) el.textContent = "Nepodařilo se načíst data z Firestore: " + (err.message || err);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. VÝPOČTY A STRÁNKY
+     * =========================================================================
+     */
+    function totalCapital() {
+      return tx.reduce((a, x) => a + Number(x.amount || 0), 0);
+    }
+
+    function bikeCost(b) {
+      return Number(b.purchase_price || 0) + tx
+        .filter((x) => x.motorcycle_id === b.id && Number(x.amount) < 0)
+        .reduce((a, x) => a + Math.abs(Number(x.amount)), 0);
+    }
+
+    function bikeRevenue(b) {
+      return tx
+        .filter((x) => x.motorcycle_id === b.id && x.category === "sale")
+        .reduce((a, x) => a + Number(x.amount), 0);
+    }
+
+    function bikeProfit(b) {
+      return bikeRevenue(b) - bikeCost(b);
+    }
+
+    function reserveBalance() {
+      const inflow = tx
+        .filter((x) => x.category === "reserve_deposit" || x.category === "reserve_interest")
+        .reduce((a, x) => a + Number(x.amount || 0), 0);
+      const outflow = tx
+        .filter((x) => x.category === "reserve_withdrawal")
+        .reduce((a, x) => a + Math.abs(Number(x.amount || 0)), 0);
+      return inflow - outflow;
+    }
+
+    function memberContribution(uidVal) {
+      return tx
+        .filter((x) => x.member_user_id === uidVal && ["capital_contribution", "capital_withdrawal"].includes(x.category))
+        .reduce((a, x) => a + Number(x.amount || 0), 0);
+    }
+
+    function memberName(uidVal) {
+      return members.find((m) => m.user_id === uidVal)?.display_name || "Člen";
+    }
+
+    function render() {
+      $("app").innerHTML = `
+        <div class="app-shell">
+          <header class="topbar">
+            <div class="brandline">
+              <div class="brand-mark">M<span>B</span></div>
+              <div>
+                <h1>Moto Business</h1>
+                <p class="muted">Soukromá správa vašeho moto projektu · Firebase Firestore</p>
+              </div>
+            </div>
+            <div class="user-actions">
+              <span class="muted small">${esc(user.email)}</span>
+              <button class="secondary" id="syncBtn">Obnovit z cloudu</button>
+              <button class="secondary" id="logout">Odhlásit</button>
+            </div>
+          </header>
+
+          <div class="notice">
+            <strong>INTERNÍ ODKAZ – NESDÍLET.</strong> Tento web používejte pouze ve vaší trojici. Data jsou uložena v cloudové databázi Firebase Firestore.
+          </div>
+
+          <nav class="tabs">
+            ${[
+              ["overview", "Přehled"],
+              ["bikes", "Motorky"],
+              ["finance", "Finance"],
+              ["work", "Odvedená práce"],
+              ["members", "Členové"],
+              ["growth", "Zhodnocení"]
+            ].map(([k, v]) => `<button class="tab ${tab === k ? "active" : ""}" data-tab="${k}">${v}</button>`).join("")}
+          </nav>
+
+          <div id="view"></div>
+          <p id="globalMessage"></p>
+          <p class="footnote">
+            Interní evidence projektu, nikoliv bankovní účet ani účetní/daňová evidence. Záznamy zadávejte podle skutečných pohybů peněz. Změny jsou uloženy ve Firebase Firestore.
+          </p>
         </div>
-    </nav>
+      `;
 
-    <!-- Hlavní obsah -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        
-        <!-- SEKCE 1: UKÁZKA (PREMIUM) -->
-        <section id="tab-showcase" class="hidden-section">
-            <div class="text-center mb-12">
-                <h1 class="text-4xl font-semibold mb-4">Prémiové Počítače na Míru</h1>
-                <p class="text-[var(--text-muted)] max-w-2xl mx-auto">Prohlédněte si naše hotové sestavy navržené pro maximální efektivitu, čistý design a spolehlivost.</p>
+      $("syncBtn").onclick = async () => {
+        try {
+          await refreshFromFirebase();
+          render();
+          msg("Data synchronizována z Firebase Firestore.");
+        } catch (err) {
+          msg("Chyba synchronizace: " + (err.message || err), true);
+        }
+      };
+
+      $("logout").onclick = () => {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        user = null;
+        showLogin();
+      };
+
+      document.querySelectorAll("[data-tab]").forEach((b) => {
+        b.onclick = () => {
+          tab = b.dataset.tab;
+          render();
+        };
+      });
+
+      drawTab();
+    }
+
+    function drawTab() {
+      const v = $("view");
+      if (tab === "overview") v.innerHTML = overview();
+      if (tab === "bikes") v.innerHTML = bikesPage();
+      if (tab === "finance") v.innerHTML = financePage();
+      if (tab === "work") v.innerHTML = workPage();
+      if (tab === "members") v.innerHTML = membersPage();
+      if (tab === "growth") v.innerHTML = growthPage();
+      wire();
+    }
+
+    function overview() {
+      const sold = bikes.filter((b) => b.status === "sold");
+      const realized = sold.reduce((a, b) => a + bikeProfit(b), 0);
+      const income = tx.filter((x) => Number(x.amount) > 0).reduce((a, x) => a + Number(x.amount), 0);
+      const capital = totalCapital();
+
+      return `
+        <div class="grid">
+          <div class="stat">
+            <div class="label">Čistý stav peněz dle evidence</div>
+            <div class="value ${capital >= 0 ? "positive" : "negative"}">${money(capital)}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Motorky v zásobě</div>
+            <div class="value">${bikes.filter((b) => b.status !== "sold").length}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Realizovaný výsledek motorek</div>
+            <div class="value ${realized >= 0 ? "positive" : "negative"}">${money(realized)}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Zaznamenané příjmy</div>
+            <div class="value">${money(income)}</div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="section-head">
+              <h2>Aktuální motorky</h2>
+              <button class="primary" data-action="add-bike">+ Přidat motorku</button>
             </div>
-            <div id="prebuilts-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Generováno pomocí JS -->
+            ${bikeTable(bikes.filter((b) => b.status !== "sold").slice(0, 6))}
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <h2>Kapitál členů</h2>
             </div>
+            ${members.map((m) => `
+              <div class="member-row">
+                <div class="member-main">
+                  <div class="avatar">${esc((m.display_name || "?").slice(0, 1).toUpperCase())}</div>
+                  <div>
+                    <strong>${esc(m.display_name || "Člen")}</strong>
+                    <div class="small muted">${esc(m.role)}</div>
+                  </div>
+                </div>
+                <strong>${money(memberContribution(m.user_id))}</strong>
+              </div>
+            `).join("") || '<div class="empty">Zatím bez členů.</div>'}
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="section-head">
+            <h2>Poslední finanční pohyby</h2>
+            <button class="secondary" data-tab="finance">Všechny pohyby</button>
+          </div>
+          ${transactionTable(tx.slice(0, 6))}
+        </section>
+      `;
+    }
+
+    function bikeTable(rows) {
+      if (!rows.length) return '<div class="empty">Zatím nemáte evidované motorky.</div>';
+      return `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Motorka</th>
+                <th>Stav</th>
+                <th>Náklady</th>
+                <th>Podíly vlastníků</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((b) => `
+                <tr>
+                  <td>
+                    <strong>${esc(b.name)}</strong>
+                    <div class="small muted">${esc(b.vin || "VIN neuvedeno")}</div>
+                  </td>
+                  <td><span class="pill">${esc(STATUS_LABELS[b.status] || b.status)}</span></td>
+                  <td>${money(bikeCost(b))}</td>
+                  <td>${shares.filter((s) => s.motorcycle_id === b.id).map((s) => `${esc(memberName(s.member_user_id))} ${s.share_percent}%`).join(", ") || "Nerozděleno"}</td>
+                  <td><button class="secondary" data-edit-bike="${b.id}">Detail</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function transactionTable(rows) {
+      if (!rows.length) return '<div class="empty">Zatím žádné pohyby.</div>';
+      return `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Popis</th>
+                <th>Kategorie</th>
+                <th>Částka</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((x) => `
+                <tr>
+                  <td>${fmtDate(x.entry_date)}</td>
+                  <td>${esc(x.description)}</td>
+                  <td>${esc(CATEGORY_LABELS[x.category] || x.category)}</td>
+                  <td class="${Number(x.amount) >= 0 ? "positive" : "negative"}">${money(x.amount)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function bikesPage() {
+      return `
+        <section class="panel">
+          <div class="section-head">
+            <h2>Evidence motorek</h2>
+            <button class="primary" data-action="add-bike">+ Přidat motorku</button>
+          </div>
+          ${bikeTable(bikes)}
+        </section>
+      `;
+    }
+
+    function financePage() {
+      return `
+        <div class="content-grid">
+          <section class="panel">
+            <div class="section-head">
+              <h2>Nový finanční pohyb</h2>
+            </div>
+            <form id="txForm" class="form-grid">
+              <label>Popis
+                <input name="description" required placeholder="Např. nákup Honda CB500">
+              </label>
+              <label>Částka (Kč)
+                <input name="amount" type="number" step="0.01" required placeholder="-30000">
+              </label>
+              <label>Kategorie
+                <select name="category">
+                  ${Object.entries(CATEGORY_LABELS).map(([val, lbl]) => `<option value="${val}">${esc(lbl)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Motorka (nepovinné)
+                <select name="motorcycle_id">
+                  <option value="">Bez přiřazení</option>
+                  ${bikes.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Člen, kterého se pohyb týká
+                <select name="member_user_id">
+                  <option value="">Společný pohyb</option>
+                  ${members.map((m) => `<option value="${m.user_id}">${esc(m.display_name)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Datum
+                <input name="entry_date" type="date" value="${new Date().toISOString().slice(0, 10)}">
+              </label>
+              <label class="full">Poznámka
+                <input name="note" placeholder="Volitelné">
+              </label>
+              <div class="full">
+                <button class="primary">Uložit pohyb</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel">
+            <h2>Souhrn financí</h2>
+            <div class="member-row">
+              <span class="muted">Čistý stav podle evidence</span>
+              <strong>${money(totalCapital())}</strong>
+            </div>
+            <div class="member-row">
+              <span class="muted">Rezerva (evidovaná)</span>
+              <strong>${money(reserveBalance())}</strong>
+            </div>
+            <div class="notice">
+              Záporné částky zadávejte u výdajů (např. <code>-30000</code>), kladné u příjmů. U vkladů a výběrů zadávejte skutečný směr pohybu.
+            </div>
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="section-head">
+            <h2>Historie pohybů</h2>
+          </div>
+          ${transactionTable(tx)}
+        </section>
+      `;
+    }
+
+    function workPage() {
+      return `
+        <div class="content-grid">
+          <section class="panel">
+            <h2>Zapsat odvedenou práci</h2>
+            <form id="workForm" class="form-grid">
+              <label>Člen
+                <select name="member_user_id" required>
+                  ${members.map((m) => `<option value="${m.user_id}">${esc(m.display_name)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Motorka
+                <select name="motorcycle_id">
+                  <option value="">Obecná práce</option>
+                  ${bikes.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Typ práce
+                <input name="task" required placeholder="Servis, čištění, inzerce…">
+              </label>
+              <label>Odpracované hodiny
+                <input name="hours" type="number" min="0" step=".25" value="1">
+              </label>
+              <label>Datum
+                <input name="work_date" type="date" value="${new Date().toISOString().slice(0, 10)}">
+              </label>
+              <label>Hodnota práce (Kč)
+                <input name="work_value" type="number" min="0" step="1" placeholder="Např. 800">
+              </label>
+              <label class="full">Poznámka
+                <textarea name="note" rows="2"></textarea>
+              </label>
+              <div class="full">
+                <button class="primary">Uložit práci</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel">
+            <h2>Souhrn práce</h2>
+            ${members.map((m) => {
+              const rows = work.filter((w) => w.member_user_id === m.user_id);
+              const hrs = rows.reduce((a, w) => a + Number(w.hours || 0), 0);
+              const val = rows.reduce((a, w) => a + Number(w.work_value || 0), 0);
+              return `
+                <div class="member-row">
+                  <span>${esc(m.display_name)}</span>
+                  <strong>${hrs} h · ${money(val)}</strong>
+                </div>
+              `;
+            }).join("")}
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <h2>Historie odvedené práce</h2>
+          ${work.length ? `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Datum</th>
+                    <th>Člen</th>
+                    <th>Motorka</th>
+                    <th>Práce</th>
+                    <th>Hodiny</th>
+                    <th>Hodnota</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${work.map((w) => `
+                    <tr>
+                      <td>${fmtDate(w.work_date)}</td>
+                      <td>${esc(memberName(w.member_user_id))}</td>
+                      <td>${esc(bikes.find((b) => b.id === w.motorcycle_id)?.name || "—")}</td>
+                      <td>${esc(w.task)}</td>
+                      <td>${w.hours}</td>
+                      <td>${money(w.work_value)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="empty">Zatím není zapsaná žádná práce.</div>'}
+        </section>
+      `;
+    }
+
+    function membersPage() {
+      return `
+        <section class="panel">
+          <div class="section-head">
+            <h2>Členové projektu</h2>
+          </div>
+          <p class="subhead">Přidejte člena do společného workspace ve Firebase Firestore.</p>
+          <form id="addMemberForm" class="inline-form" style="margin-bottom:14px">
+            <label>Jméno člena
+              <input name="display_name" required placeholder="Např. Karel">
+            </label>
+            <label>E-mail (volitelné)
+              <input name="email" type="email" placeholder="karel@example.cz">
+            </label>
+            <button type="submit" class="secondary">+ Přidat člena</button>
+          </form>
+          ${members.map((m) => `
+            <div class="member-row">
+              <div class="member-main">
+                <div class="avatar">${esc((m.display_name || "?").slice(0, 1).toUpperCase())}</div>
+                <div>
+                  <strong>${esc(m.display_name || "Člen")}</strong>
+                  <div class="small muted">${esc(m.role)} · ${esc(m.email || m.user_id.slice(0, 8))}</div>
+                </div>
+              </div>
+              <strong>${money(memberContribution(m.user_id))}</strong>
+            </div>
+          `).join("")}
         </section>
 
-        <!-- SEKCE 2: HERNÍ KONFIGURÁTOR -->
-        <section id="tab-configurator" class="hidden-section">
-            <div class="text-center mb-12">
-                <h1 class="text-5xl font-bold mb-4 uppercase tracking-wider text-[var(--accent)]">Vytvoř své monstrum</h1>
-                <p class="text-[var(--text-muted)] text-lg">Zvol si komponenty. Náš systém pohlídá kompatibilitu procesoru a základní desky.</p>
+        <section class="panel" style="margin-top:14px">
+          <h2>Vlastnictví motorek</h2>
+          <p class="subhead">Podíly se nastavují v detailu konkrétní motorky. Součet podílů nesmí přesáhnout 100 %.</p>
+          ${bikes.map((b) => `
+            <div class="member-row">
+              <span>
+                <strong>${esc(b.name)}</strong>
+                <div class="small muted">${shares.filter((s) => s.motorcycle_id === b.id).map((s) => `${esc(memberName(s.member_user_id))}: ${s.share_percent}%`).join(" · ") || "Bez rozdělených podílů"}</div>
+              </span>
+              <button class="secondary" data-edit-bike="${b.id}">Upravit podíly</button>
             </div>
-
-            <div class="flex flex-col md:flex-row gap-8">
-                <div class="w-full md:w-2/3 space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Procesor (CPU)</label>
-                            <select id="conf-cpu" class="w-full p-3 custom-input" onchange="updateCompatibility()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Chladič</label>
-                            <select id="conf-cooler" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Základní deska</label>
-                            <select id="conf-mobo" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Nejdříve vyber procesor --</option>
-                            </select>
-                            <p id="socket-warning" class="text-xs text-[var(--accent)] mt-2 hidden">Desky omezeny na kompatibilní socket.</p>
-                        </div>
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Operační paměť (RAM)</label>
-                            <select id="conf-ram" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Grafická Karta (GPU)</label>
-                            <select id="conf-gpu" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Úložiště (SSD/HDD)</label>
-                            <select id="conf-storage" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Zdroj (PSU)</label>
-                            <select id="conf-psu" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                        <div class="custom-card p-6">
-                            <label class="block text-sm font-bold mb-2 uppercase tracking-wide">Skříň</label>
-                            <select id="conf-case" class="w-full p-3 custom-input" onchange="calculateTotal()">
-                                <option value="">-- Načítám... --</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Souhrn -->
-                <div class="w-full md:w-1/3">
-                    <div class="custom-card p-6 sticky top-24">
-                        <h2 class="text-2xl font-bold mb-6 uppercase border-b border-[var(--border-color)] pb-4">Souhrn sestavy</h2>
-                        
-                        <div class="space-y-4 mb-6 text-sm">
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">CPU:</span> <span id="sum-cpu" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">Chladič:</span> <span id="sum-cooler" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">Deska:</span> <span id="sum-mobo" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">RAM:</span> <span id="sum-ram" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">GPU:</span> <span id="sum-gpu" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">Úložiště:</span> <span id="sum-storage" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">Zdroj:</span> <span id="sum-psu" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                            <div class="flex justify-between"><span class="text-[var(--text-muted)]">Skříň:</span> <span id="sum-case" class="font-semibold text-right w-1/2 break-words">-</span></div>
-                        </div>
-
-                        <div class="border-t border-[var(--border-color)] pt-4 mb-6">
-                            <div class="flex justify-between items-end">
-                                <span class="text-lg font-bold uppercase">Celkem:</span>
-                                <span id="sum-total" class="text-3xl font-bold text-[var(--accent)]">0 Kč</span>
-                            </div>
-                        </div>
-
-                        <button class="w-full p-4 custom-btn text-lg">Poptat tuto sestavu</button>
-                    </div>
-                </div>
-            </div>
+          `).join("") || '<div class="empty">Nejdřív přidejte motorku.</div>'}
         </section>
+      `;
+    }
 
-        <!-- SEKCE 3: ADMIN (HESLO NATVRDO V KÓDU) -->
-        <section id="tab-admin" class="hidden-section">
-            <div id="admin-login" class="max-w-md mx-auto custom-card p-8 text-center mt-10">
-                <h2 class="text-2xl font-bold mb-6">Administrace</h2>
-                <p class="text-sm text-[var(--text-muted)] mb-4">Zadejte heslo:</p>
-                <input type="password" id="admin-pw" class="w-full p-3 custom-input mb-4" placeholder="Zadejte heslo...">
-                <button onclick="loginAdmin()" class="w-full p-3 custom-btn">Vstoupit</button>
-                <p id="admin-error" class="text-red-500 text-sm mt-4 hidden">Špatné heslo!</p>
+    function growthPage() {
+      const rate = 4;
+      const base = Math.max(0, reserveBalance());
+      const monthly = base * (Math.pow(1 + rate / 100, 1 / 12) - 1);
+
+      return `
+        <div class="grid">
+          <div class="stat">
+            <div class="label">Evidovaná rezerva</div>
+            <div class="value">${money(base)}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Modelový úrok za rok (4 %)</div>
+            <div class="value positive">${money(base * 0.04)}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Modelový měsíční úrok</div>
+            <div class="value">${money(monthly)}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Model po 12 měsících</div>
+            <div class="value">${money(base * 1.04)}</div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel">
+            <h2>Kalkulačka zhodnocení rezervy</h2>
+            <p class="subhead">Orientační projekce při složeném úročení, bez daně a bez změny sazby.</p>
+            <label>Aktuální rezerva (Kč)
+              <input id="growthBase" type="number" value="${base}" min="0">
+            </label>
+            <label>Roční úrok (%)
+              <input id="growthRate" type="number" value="4" min="0" max="30" step=".1">
+            </label>
+            <label>Počet měsíců
+              <input id="growthMonths" type="number" value="6" min="1" max="120">
+            </label>
+            <div id="growthResult" class="stat">
+              <div class="label">Odhadovaný konečný zůstatek</div>
+              <div class="value positive">${money(base * Math.pow(1.04, 0.5))}</div>
+              <div class="small muted">Modelový výnos: ${money(base * (Math.pow(1.04, 0.5) - 1))}</div>
             </div>
+          </section>
 
-            <div id="admin-dashboard" class="hidden max-w-4xl mx-auto">
-                <div class="flex justify-between items-center mb-8">
-                    <div>
-                        <h2 class="text-3xl font-bold">Správa produktů</h2>
-                        <p class="text-sm text-[var(--text-muted)] mt-1">Připojeno k Firebase cloudu.</p>
-                    </div>
-                    <button onclick="logoutAdmin()" class="px-4 py-2 border border-[var(--border-color)] rounded hover:bg-red-500 hover:text-white transition">Odhlásit</button>
-                </div>
-
-                <div class="custom-card p-6 mb-8">
-                    <h3 class="text-xl font-semibold mb-4">Přidat nový komponent / Sestavu</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label class="block text-sm mb-1 text-[var(--text-muted)]">Kategorie</label>
-                            <select id="add-category" class="w-full p-2 custom-input" onchange="toggleInputs()">
-                                <option value="cpus">Procesor (CPU)</option>
-                                <option value="coolers">Chladič</option>
-                                <option value="mobos">Základní deska</option>
-                                <option value="rams">RAM</option>
-                                <option value="gpus">Grafická karta</option>
-                                <option value="storages">Úložiště (SSD/HDD)</option>
-                                <option value="psus">Zdroj (PSU)</option>
-                                <option value="cases">Skříň</option>
-                                <option value="prebuilts">Hotová PC Sestava</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-sm mb-1 text-[var(--text-muted)]">Název produktu / Sestavy</label>
-                            <input type="text" id="add-name" class="w-full p-2 custom-input" placeholder="Např. AMD Ryzen 7 7800X3D">
-                        </div>
-                        <div>
-                            <label class="block text-sm mb-1 text-[var(--text-muted)]">Cena (Kč)</label>
-                            <input type="number" id="add-price" class="w-full p-2 custom-input" placeholder="0">
-                        </div>
-                        <div id="socket-wrapper">
-                            <label class="block text-sm mb-1 text-[var(--text-muted)]">Socket (Typ patice CPU/Desky)</label>
-                            <input type="text" id="add-socket" class="w-full p-2 custom-input" placeholder="Např. AM5, LGA1700">
-                        </div>
-
-                        <!-- Skrytá pole pro Hotové sestavy -->
-                        <div id="prebuilt-wrapper" class="hidden sm:col-span-2 grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm mb-1 text-[var(--text-muted)]">Odkaz na obrázek (URL)</label>
-                                <input type="text" id="add-img" class="w-full p-2 custom-input" placeholder="https://odkaz-na-obrazek.cz/obr.jpg">
-                            </div>
-                            <div>
-                                <label class="block text-sm mb-1 text-[var(--text-muted)]">Popis sestavy</label>
-                                <textarea id="add-desc" class="w-full p-2 custom-input h-24" placeholder="Krátký popis sestavy..."></textarea>
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="addComponent()" class="px-6 py-3 custom-btn mt-4">Uložit do cloudu</button>
-                </div>
+          <section class="panel">
+            <h2>Skutečné úroky</h2>
+            <p class="subhead">Až banka připíše úrok, zapište ho ve Finance jako kategorii „Úrok“ a částku kladně. Projekce není skutečný výnos.</p>
+            <div class="notice">
+              Sazba 4 % je pouze předpoklad. Banka ji může změnit; úroky mohou podléhat srážkové dani. Model nezohledňuje poplatky ani daň.
             </div>
-        </section>
-    </main>
+          </section>
+        </div>
+      `;
+    }
 
-    <script>
-        // --- 1. FIREBASE KONFIGURACE ---
-        const firebaseConfig = {
-            apiKey: "AIzaSyCMEXjRXOwRHFIse4FyZZNXrlqRlgVqORs",
-            authDomain: "pc-builder-30614.firebaseapp.com",
-            projectId: "pc-builder-30614",
-            storageBucket: "pc-builder-30614.firebasestorage.app",
-            messagingSenderId: "661557575634",
-            appId: "1:661557575634:web:10c19ad05349910767d20b",
-            measurementId: "G-RFNCJXMT0Y"
+    /**
+     * =========================================================================
+     * 5. MODALY A UKLÁDÁNÍ DO FIRESTORE
+     * =========================================================================
+     */
+    function openModal(title, body) {
+      const d = document.createElement("div");
+      d.className = "modal-backdrop";
+      d.innerHTML = `
+        <div class="modal">
+          <div class="modal-top">
+            <h2>${title}</h2>
+            <button class="secondary" id="closeModal">Zavřít</button>
+          </div>
+          ${body}
+        </div>
+      `;
+      document.body.appendChild(d);
+      $("closeModal").onclick = () => d.remove();
+      d.addEventListener("click", (e) => {
+        if (e.target === d) d.remove();
+      });
+      return d;
+    }
+
+    async function saveRecord(collectionField, row) {
+      try {
+        const record = {
+          id: uid(collectionField.slice(0, 3)),
+          workspace_id: WORKSPACE_ID,
+          created_at: new Date().toISOString(),
+          ...row
+        };
+        await writeWorkspaceArray(collectionField, (arr) => [record, ...arr]);
+        render();
+        msg("Záznam uložen do Firebase Firestore.");
+      } catch (err) {
+        console.error("Chyba ukládání:", err);
+        msg("Chyba při ukládání do Firebase: " + (err.message || err), true);
+      }
+    }
+
+    function wire() {
+      document.querySelectorAll("[data-tab]").forEach((b) => {
+        b.onclick = () => {
+          tab = b.dataset.tab;
+          render();
+        };
+      });
+
+      document.querySelectorAll("[data-action=add-bike]").forEach((b) => {
+        b.onclick = () => bikeModal();
+      });
+
+      document.querySelectorAll("[data-edit-bike]").forEach((b) => {
+        b.onclick = () => bikeModal(b.dataset.editBike);
+      });
+
+      const tf = $("txForm");
+      if (tf) {
+        tf.onsubmit = async (e) => {
+          e.preventDefault();
+          const f = new FormData(tf);
+          await saveRecord("transactions", {
+            description: f.get("description"),
+            amount: Number(f.get("amount")),
+            category: f.get("category"),
+            motorcycle_id: f.get("motorcycle_id") || null,
+            member_user_id: f.get("member_user_id") || null,
+            entry_date: f.get("entry_date"),
+            note: f.get("note")
+          });
+        };
+      }
+
+      const wf = $("workForm");
+      if (wf) {
+        wf.onsubmit = async (e) => {
+          e.preventDefault();
+          const f = new FormData(wf);
+          await saveRecord("work_logs", {
+            member_user_id: f.get("member_user_id"),
+            motorcycle_id: f.get("motorcycle_id") || null,
+            task: f.get("task"),
+            hours: Number(f.get("hours") || 0),
+            work_value: Number(f.get("work_value") || 0),
+            work_date: f.get("work_date"),
+            note: f.get("note")
+          });
+        };
+      }
+
+      const mf = $("addMemberForm");
+      if (mf) {
+        mf.onsubmit = async (e) => {
+          e.preventDefault();
+          const f = new FormData(mf);
+          const displayName = String(f.get("display_name") || "").trim();
+          const emailVal = String(f.get("email") || "").trim().toLowerCase();
+          if (!displayName) return;
+          await saveRecord("members", {
+            user_id: uid("u"),
+            display_name: displayName,
+            role: "member",
+            email: emailVal
+          });
+        };
+      }
+
+      const gb = $("growthBase");
+      if (gb) {
+        const calc = () => {
+          const p = Number(gb.value || 0);
+          const r = Number($("growthRate").value || 0) / 100;
+          const m = Number($("growthMonths").value || 0);
+          $("growthResult").innerHTML = `
+            <div class="label">Odhadovaný konečný zůstatek</div>
+            <div class="value positive">${money(p * Math.pow(1 + r, m / 12))}</div>
+            <div class="small muted">Modelový výnos: ${money(p * (Math.pow(1 + r, m / 12) - 1))}</div>
+          `;
+        };
+        [gb, $("growthRate"), $("growthMonths")].forEach((x) => {
+          x.oninput = calc;
+        });
+      }
+    }
+
+    function bikeModal(id) {
+      const b = bikes.find((x) => x.id === id);
+      const d = openModal(
+        b ? "Detail motorky" : "Přidat motorku",
+        `
+          <form id="bikeForm" class="form-grid">
+            <label>Název / model
+              <input name="name" required value="${esc(b?.name || "")}" placeholder="Honda CB500">
+            </label>
+            <label>VIN
+              <input name="vin" value="${esc(b?.vin || "")}">
+            </label>
+            <label>Rok výroby
+              <input name="year" type="number" value="${esc(b?.year || "")}">
+            </label>
+            <label>Nákupní cena (Kč)
+              <input name="purchase_price" type="number" min="0" value="${esc(b?.purchase_price ?? "")}">
+            </label>
+            <label>Stav
+              <select name="status">
+                ${Object.entries(STATUS_LABELS).map(([s, lbl]) => `
+                  <option ${b?.status === s ? "selected" : ""} value="${s}">${esc(lbl)}</option>
+                `).join("")}
+              </select>
+            </label>
+            <label>Prodávající / původní vlastník
+              <input name="source_owner" value="${esc(b?.source_owner || "")}">
+            </label>
+            <label class="full">Poznámka
+              <input name="note" value="${esc(b?.note || "")}">
+            </label>
+            <div class="full">
+              <button class="primary">Uložit motorku</button>
+            </div>
+          </form>
+
+          ${b ? `
+            <hr style="border-color:var(--line);margin:20px 0">
+            <h2>Vlastnické podíly</h2>
+            <p class="subhead">Podíly mohou být rozdělené mezi členy. Součet nastavujte maximálně na 100 %.</p>
+            <form id="shareForm" class="form-grid">
+              <label>Člen
+                <select name="member_user_id">
+                  ${members.map((m) => `<option value="${m.user_id}">${esc(m.display_name)}</option>`).join("")}
+                </select>
+              </label>
+              <label>Podíl (%)
+                <input name="share_percent" type="number" min=".01" max="100" step=".01" required>
+              </label>
+              <div class="full">
+                <button class="secondary">Přidat / změnit podíl</button>
+              </div>
+            </form>
+            <div class="small muted" style="margin-top:10px">
+              ${shares.filter((s) => s.motorcycle_id === b.id).map((s) => `${esc(memberName(s.member_user_id))}: ${s.share_percent}%`).join(" · ") || "Zatím bez podílů"}
+            </div>
+          ` : ""}
+        `
+      );
+
+      $("bikeForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const row = {
+          workspace_id: WORKSPACE_ID,
+          name: f.get("name"),
+          vin: f.get("vin"),
+          year: Number(f.get("year")) || null,
+          purchase_price: Number(f.get("purchase_price") || 0),
+          status: f.get("status"),
+          source_owner: f.get("source_owner"),
+          note: f.get("note")
         };
 
-        firebase.initializeApp(firebaseConfig);
-        const dbFirestore = firebase.firestore();
+        try {
+          if (b) {
+            await writeWorkspaceArray("motorcycles", (arr) =>
+              arr.map((x) => (x.id === b.id ? { ...x, ...row } : x))
+            );
+          } else {
+            const newBike = {
+              id: uid("bik"),
+              created_at: new Date().toISOString(),
+              ...row
+            };
+            await writeWorkspaceArray("motorcycles", (arr) => [newBike, ...arr]);
+          }
+          d.remove();
+          render();
+          msg("Motorka uložena do Firebase Firestore.");
+        } catch (err) {
+          console.error("Chyba ukládání motorky:", err);
+          msg("Chyba při ukládání motorky: " + (err.message || err), true);
+        }
+      };
 
-        // Heslo zapsané přímo v kódu
-        const ADMIN_PASSWORD = "VItaakpc";
+      if (b) {
+        $("shareForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.target);
+          const targetUid = f.get("member_user_id");
+          const pct = Number(f.get("share_percent"));
 
-        const defaultData = {
-            cpus: [], coolers: [], mobos: [], rams: [],
-            gpus: [], storages: [], psus: [], cases: [], prebuilts: []
+          const current = shares
+            .filter((s) => s.motorcycle_id === b.id && s.member_user_id !== targetUid)
+            .reduce((a, s) => a + Number(s.share_percent || 0), 0);
+
+          if (current + pct > 100) {
+            alert("Součet podílů by překročil 100 %.");
+            return;
+          }
+
+          try {
+            await writeWorkspaceArray("ownership_shares", (arr) => {
+              const idx = arr.findIndex((s) => s.motorcycle_id === b.id && s.member_user_id === targetUid);
+              if (idx !== -1) {
+                const copy = [...arr];
+                copy[idx] = { ...copy[idx], share_percent: pct };
+                return copy;
+              }
+              return [
+                ...arr,
+                {
+                  id: uid("shr"),
+                  workspace_id: WORKSPACE_ID,
+                  motorcycle_id: b.id,
+                  member_user_id: targetUid,
+                  share_percent: pct,
+                  created_at: new Date().toISOString()
+                }
+              ];
+            });
+            d.remove();
+            render();
+            msg("Podíl uložen do Firebase Firestore.");
+          } catch (err) {
+            console.error("Chyba ukládání podílu:", err);
+            msg("Chyba při ukládání podílu: " + (err.message || err), true);
+          }
         };
+      }
+    }
 
-        let db = JSON.parse(JSON.stringify(defaultData)); 
-        let selectedCPU = null;
-
-        // --- 2. NAČÍTÁNÍ Z FIREBASE ---
-        async function loadDataFromFirebase() {
-            try {
-                const snapshot = await dbFirestore.collection("components").get();
-                db = JSON.parse(JSON.stringify(defaultData)); 
-
-                snapshot.forEach(doc => {
-                    const data = doc.data();
-                    if(db[data.category]) {
-                        db[data.category].push({ id: doc.id, ...data });
-                    }
-                });
-                
-                renderConfigurator();
-                renderShowcase();
-            } catch (error) {
-                console.error("Chyba při načítání databáze: ", error);
-            }
-        }
-
-        // --- 3. PŘIHLÁŠENÍ PŘES HESLO V KÓDU ---
-        function loginAdmin() {
-            const pw = document.getElementById('admin-pw').value;
-            const errorMsg = document.getElementById('admin-error');
-            
-            errorMsg.classList.add('hidden');
-            
-            if (pw === ADMIN_PASSWORD) {
-                document.getElementById('admin-login').classList.add('hidden');
-                document.getElementById('admin-dashboard').classList.remove('hidden');
-                document.getElementById('admin-pw').value = '';
-            } else {
-                errorMsg.classList.remove('hidden');
-            }
-        }
-
-        function logoutAdmin() {
-            document.getElementById('admin-dashboard').classList.add('hidden');
-            document.getElementById('admin-login').classList.remove('hidden');
-        }
-
-        // --- 4. ADMIN: PŘIDÁVÁNÍ DAT ---
-        function toggleInputs() {
-            const cat = document.getElementById('add-category').value;
-            const sockWrap = document.getElementById('socket-wrapper');
-            const prebuiltWrap = document.getElementById('prebuilt-wrapper');
-
-            sockWrap.style.display = (cat === 'cpus' || cat === 'mobos') ? 'block' : 'none';
-            
-            if (cat === 'prebuilts') {
-                prebuiltWrap.classList.remove('hidden');
-                prebuiltWrap.classList.add('grid');
-            } else {
-                prebuiltWrap.classList.add('hidden');
-                prebuiltWrap.classList.remove('grid');
-            }
-        }
-
-        async function addComponent() {
-            const cat = document.getElementById('add-category').value;
-            const name = document.getElementById('add-name').value;
-            const price = parseInt(document.getElementById('add-price').value);
-            const socket = document.getElementById('add-socket').value;
-            const imgUrl = document.getElementById('add-img').value;
-            const desc = document.getElementById('add-desc').value;
-
-            if (!name || isNaN(price)) {
-                alert("Vyplň název a cenu!");
-                return;
-            }
-
-            const newItem = { category: cat, name: name, price: price };
-
-            if (cat === 'cpus' || cat === 'mobos') {
-                if (!socket) {
-                    alert("Pro procesory a desky musíš zadat socket!");
-                    return;
-                }
-                newItem.socket = socket;
-            }
-
-            if (cat === 'prebuilts') {
-                newItem.img = imgUrl || "🖥️";
-                newItem.desc = desc || "Základní popis.";
-            }
-
-            try {
-                await dbFirestore.collection("components").add(newItem);
-                alert("Produkt byl úspěšně uložen do cloudu!");
-                
-                document.getElementById('add-name').value = '';
-                document.getElementById('add-price').value = '';
-                document.getElementById('add-socket').value = '';
-                document.getElementById('add-img').value = '';
-                document.getElementById('add-desc').value = '';
-                
-                loadDataFromFirebase();
-            } catch (error) {
-                alert("Chyba při ukládání: " + error.message);
-            }
-        }
-
-        // --- 5. VYKRESLENÍ UI ---
-        function switchTab(tabName) {
-            document.querySelectorAll('section').forEach(sec => sec.classList.add('hidden-section'));
-            document.getElementById('tab-' + tabName).classList.remove('hidden-section');
-
-            if (tabName === 'configurator') {
-                document.body.classList.add('theme-rog');
-                renderConfigurator();
-            } else {
-                document.body.classList.remove('theme-rog');
-                if (tabName === 'showcase') renderShowcase();
-            }
-        }
-
-        function renderShowcase() {
-            const container = document.getElementById('prebuilts-container');
-            container.innerHTML = '';
-
-            if (db.prebuilts.length === 0) {
-                container.innerHTML = `<div class="col-span-full text-center py-10 text-[var(--text-muted)]">Zatím zde nejsou žádné hotové sestavy.</div>`;
-                return;
-            }
-
-            db.prebuilts.forEach(pc => {
-                let imageHtml = "";
-                if (pc.img && pc.img.startsWith('http')) {
-                    imageHtml = `<img src="${pc.img}" alt="${pc.name}" class="w-full h-48 object-cover rounded-md mb-4 border border-[var(--border-color)]">`;
-                } else {
-                    imageHtml = `<div class="text-6xl text-center mb-6">${pc.img || '🖥️'}</div>`;
-                }
-
-                container.innerHTML += `
-                    <div class="custom-card p-6 flex flex-col h-full">
-                        ${imageHtml}
-                        <h3 class="text-xl font-bold mb-2">${pc.name}</h3>
-                        <p class="text-[var(--text-muted)] text-sm mb-6 flex-grow">${pc.desc}</p>
-                        <div class="flex justify-between items-center mt-auto pt-4 border-t border-[var(--border-color)]">
-                            <span class="text-2xl font-semibold">${pc.price.toLocaleString()} Kč</span>
-                            <button class="px-4 py-2 custom-btn text-sm font-medium">Zobrazit</button>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        function populateSelect(selectId, dataArray, emptyText) {
-            const select = document.getElementById(selectId);
-            select.innerHTML = `<option value="">-- ${emptyText} --</option>`;
-            
-            if (dataArray.length === 0) {
-                select.innerHTML = `<option value="">-- Zatím prázdné --</option>`;
-                return;
-            }
-
-            dataArray.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = item.id;
-                opt.dataset.price = item.price;
-                opt.dataset.socket = item.socket || '';
-                opt.textContent = `${item.name} (+ ${item.price.toLocaleString()} Kč)`;
-                select.appendChild(opt);
-            });
-        }
-
-        function renderConfigurator() {
-            populateSelect('conf-cpu', db.cpus, 'Vyber procesor');
-            populateSelect('conf-cooler', db.coolers, 'Vyber chladič');
-            populateSelect('conf-ram', db.rams, 'Vyber paměť RAM');
-            populateSelect('conf-gpu', db.gpus, 'Vyber grafickou kartu');
-            populateSelect('conf-storage', db.storages, 'Vyber úložiště');
-            populateSelect('conf-psu', db.psus, 'Vyber zdroj');
-            populateSelect('conf-case', db.cases, 'Vyber skříň');
-            
-            const moboSelect = document.getElementById('conf-mobo');
-            moboSelect.innerHTML = `<option value="">-- Nejdříve vyber procesor --</option>`;
-            moboSelect.disabled = true;
-        }
-
-        function updateCompatibility() {
-            const cpuSelect = document.getElementById('conf-cpu');
-            const moboSelect = document.getElementById('conf-mobo');
-            const warning = document.getElementById('socket-warning');
-
-            if (cpuSelect.value === "") {
-                moboSelect.innerHTML = `<option value="">-- Nejdříve vyber procesor --</option>`;
-                moboSelect.disabled = true;
-                warning.classList.add('hidden');
-                selectedCPU = null;
-            } else {
-                const selectedOption = cpuSelect.options[cpuSelect.selectedIndex];
-                const targetSocket = selectedOption.dataset.socket;
-                selectedCPU = targetSocket;
-
-                const compatibleMobos = db.mobos.filter(m => m.socket === targetSocket);
-                
-                moboSelect.disabled = false;
-                warning.classList.remove('hidden');
-                populateSelect('conf-mobo', compatibleMobos, `Vyber desku (Socket ${targetSocket})`);
-            }
-            calculateTotal();
-        }
-
-        function calculateTotal() {
-            let total = 0;
-            const fields = ['cpu', 'cooler', 'mobo', 'ram', 'gpu', 'storage', 'psu', 'case'];
-            
-            fields.forEach(field => {
-                const select = document.getElementById(`conf-${field}`);
-                const sumElement = document.getElementById(`sum-${field}`);
-                
-                if (select && select.value !== "" && select.selectedIndex > 0) {
-                    const opt = select.options[select.selectedIndex];
-                    const price = parseInt(opt.dataset.price);
-                    const nameOnly = opt.textContent.split(' (+')[0];
-                    
-                    sumElement.textContent = nameOnly;
-                    total += price;
-                } else {
-                    sumElement.textContent = '-';
-                }
-            });
-
-            document.getElementById('sum-total').textContent = total.toLocaleString() + ' Kč';
-        }
-
-        window.onload = () => {
-            switchTab('showcase'); 
-            loadDataFromFirebase();
-        };
-    </script>
+    window.onload = boot;
+  </script>
 </body>
 </html>
